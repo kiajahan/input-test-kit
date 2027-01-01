@@ -10,12 +10,17 @@ permissions:
 jobs:
   tests:
     name: Python ${{ matrix.python }}
-    # This image already has PHP and Node.js, so all three examples run.
-    runs-on: ubuntu-latest
+    # These images already have PHP and Node.js, so all three examples run.
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        python: ['3.9', '3.14']
+        include:
+          # Python 3.9 is not offered on newer images.
+          - python: '3.9'
+            os: ubuntu-24.04
+          - python: '3.14'
+            os: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
