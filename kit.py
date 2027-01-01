@@ -3,8 +3,11 @@
     python kit.py my_checks.py            also .php, .js and .mjs files
     python kit.py -- ruby my_checks.rb    any other command
 
-Exit code: 0 = nothing wrong, 1 = at least one WRONG result, 2 = the checks could not run.
+    --accept comma-decimal,sep-*          results you know about and accept, put before the file
+
+Exit code: 0 = nothing wrong, 1 = at least one WRONG result, 2 = the checks could not run or a function was not tested.
 """
+import fnmatch
 import json
 import math
 import os
@@ -19,7 +22,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 CASES = HERE / 'cases.json'
 PROGRAMS = {'.py': sys.executable, '.php': 'php', '.js': 'node', '.mjs': 'node'}
 KINDS = ('number', 'integer', 'decimal', 'date', 'phone', 'postcode', 'text')
-VERDICTS = ['correct', 'refused', 'kept', 'WRONG', 'skipped']
+VERDICTS = ['correct', 'refused', 'kept', 'WRONG', 'accepted', 'skipped']
 
 
 # ---- For your own checks in Python: from kit import run ----
@@ -36,21 +39,22 @@ def run(checks):
                 continue
             extra = (case['country'],) if 'country' in case else ()
             row = {'name': name, 'id': case['id']}
-            for key, text in (('got', case['input']), ('control', case['control']), ('garbage', 'abc')):
-                row[key] = _answer(function, text, extra)
+            for key, text in (('got', case['input']), ('garbage', 'abc')):
+                row[key], _ = _answer(function, text, extra)
+            row['control'], row['error'] = _answer(function, case['control'], extra)
             results.append(row)
     pathlib.Path(sys.argv[2]).write_text(json.dumps(results, ensure_ascii=False), encoding='utf-8')
 
 
 def _answer(function, text, extra):
-    """The returned value as text, or None when the function refused the input."""
+    """The returned value as text, or None when the function refused the input. Then the error message, if any."""
     try:
         value = function(text, *extra)
-    except Exception:
-        return None
+    except Exception as error:
+        return None, f'{type(error).__name__}: {error}'
     if value is None or value is False or (isinstance(value, float) and math.isnan(value)):
-        return None
-    return str(value)
+        return None, None
+    return str(value), None
 
 
 # ---- The verdict ----
@@ -114,14 +118,30 @@ def stop(message):
     return SystemExit(2)
 
 
-def report(cases, rows):
-    """Print the table and every wrong result. Returns the number of wrong results."""
-    counts, wrong = {}, []
+def plain_answer(case, row):
+    """What the function did with the plain version, in words."""
+    answer = 'refused' if row['control'] is None else f"got {visible(row['control'])}"
+    return f"{visible(case['control'])} {answer}"
+
+
+def report(cases, rows, accepted=()):
+    """Print the table and the reasons. Returns the exit code."""
+    counts, wrong, skipped, errors = {}, [], {}, {}
     for row in rows:
         verdict = judge(cases[row['id']], row)
+        if verdict == 'WRONG' and row['id'] in accepted:
+            verdict = 'accepted'
         counts.setdefault(row['name'], dict.fromkeys(VERDICTS, 0))[verdict] += 1
         if verdict == 'WRONG':
             wrong.append(row)
+        if verdict == 'skipped':
+            reasons = skipped.setdefault(row['name'], [])
+            reason = plain_answer(cases[row['id']], row)
+            if not reasons and row.get('error'):
+                errors[row['name']] = ' '.join(row['error'].split())[:150]
+            if reason not in reasons:
+                reasons.append(reason)
+    untested = [name for name, count in counts.items() if count['skipped'] == sum(count.values())]
     width = max([len(name) for name in counts] + [8])
     print(f'{len(rows)} checks\n')
     print(' ' * width + ''.join(f'{v:>9}' for v in VERDICTS))
@@ -132,14 +152,43 @@ def report(cases, rows):
     for row in wrong:
         case = cases[row['id']]
         note = '  (any text gives this)' if row['got'] == row['garbage'] else ''
-        print(f"  {row['name']}: {visible(case['input'])} should be {case['expected']}, got {visible(row['got'])}{note}")
-    return len(wrong)
+        print(f"  {row['name']}: {visible(case['input'])} should be {case['expected']}, got {visible(row['got'])}{note}  [{row['id']}]")
+    if len(skipped) > len(untested):
+        print('\nskipped: your function does not read the plain version either')
+    for name, reasons in skipped.items():
+        if name not in untested:
+            print(f'  {name}: ' + ', '.join(reasons))
+    if untested:
+        print('\nNOT TESTED: these did not read a single plain version. Is the function or its kind right?')
+    for name in untested:
+        print(f'  {name}: {skipped[name][0]}' + (f' ({errors[name]})' if name in errors else ''))
+    return 2 if untested else 1 if wrong else 0
+
+
+def accepted_ids(text, cases):
+    """comma-decimal,sep-* as a set of ids. A name that fits nothing is a typing mistake."""
+    found = set()
+    for pattern in text.split(','):
+        ids = fnmatch.filter(cases, pattern.strip())
+        if not ids:
+            raise stop(f'--accept: no input is called "{pattern.strip()}". The names are in cases.json.')
+        found.update(ids)
+    return found
 
 
 def main(arguments):
     if not arguments or arguments[0] in ('-h', '--help'):
         print(__doc__)
         return 0
+    cases = {case['id']: case for case in json.loads(CASES.read_text(encoding='utf-8'))}
+    accepted = set()
+    while arguments and arguments[0] == '--accept':
+        if len(arguments) < 2:
+            raise stop('No names after "--accept".')
+        accepted |= accepted_ids(arguments[1], cases)
+        arguments = arguments[2:]
+    if not arguments:
+        raise stop('No file with checks. Use: python kit.py --accept names my_checks.py')
     if arguments[0] == '--':
         command = arguments[1:]
     else:
@@ -149,11 +198,10 @@ def main(arguments):
         command = [program] + arguments
     if not command:
         raise stop('No command after "--".')
-    cases = {case['id']: case for case in json.loads(CASES.read_text(encoding='utf-8'))}
     rows = start(command)
     if not rows:
         raise stop('No checks ran. Your file called run() without any checks.')
-    return 1 if report(cases, rows) else 0
+    return report(cases, rows, accepted)
 
 
 if __name__ == '__main__':

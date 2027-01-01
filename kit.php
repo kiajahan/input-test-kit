@@ -26,11 +26,14 @@ function run( array $checks ) {
 			}
 
 			$extra     = isset( $case['country'] ) ? array( $case['country'] ) : array();
+			$error     = null;
+			$control   = kit_answer( $function, $case['control'], $extra, $error );
 			$results[] = array(
 				'name'    => (string) $name,
 				'id'      => $case['id'],
 				'got'     => kit_answer( $function, $case['input'], $extra ),
-				'control' => kit_answer( $function, $case['control'], $extra ),
+				'control' => $control,
+				'error'   => $error,
 				'garbage' => kit_answer( $function, 'abc', $extra ),
 			);
 		}
@@ -39,11 +42,13 @@ function run( array $checks ) {
 	file_put_contents( $argv[2], json_encode( $results, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE ) );
 }
 
-/** The returned value as text, or null when the function refused the input. */
-function kit_answer( callable $function, $text, array $extra ) {
+/** The returned value as text, or null when the function refused the input. $message is the error message, if any. */
+function kit_answer( $function, $text, array $extra, &$message = null ) {
 	try {
 		$value = $function( $text, ...$extra );
 	} catch ( Throwable $error ) {
+		$message = get_class( $error ) . ': ' . $error->getMessage();
+
 		return null;
 	}
 

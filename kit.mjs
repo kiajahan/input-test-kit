@@ -2,12 +2,12 @@
 //
 //     run( { 'name': [ kind, function ] } );
 //
-// kind: number, integer, decimal, date, phone, postcode or text.
+// kind: number, integer, decimal, date, phone, postcode or text. Async functions work too.
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const KINDS = [ 'number', 'integer', 'decimal', 'date', 'phone', 'postcode', 'text' ];
 
-export function run( checks ) {
+export async function run( checks ) {
 	const [ , , input, output ] = process.argv;
 	const cases = JSON.parse( readFileSync( input, 'utf8' ) );
 	const results = [];
@@ -22,12 +22,15 @@ export function run( checks ) {
 		for ( const item of cases.filter( ( { type } ) => types.includes( type ) ) ) {
 			const extra = item.country ? [ item.country ] : [];
 
+			const control = await answer( check, item.control, extra );
+
 			results.push( {
 				name,
 				id: item.id,
-				got: answer( check, item.input, extra ),
-				control: answer( check, item.control, extra ),
-				garbage: answer( check, 'abc', extra ),
+				got: ( await answer( check, item.input, extra ) ).value,
+				control: control.value,
+				error: control.error,
+				garbage: ( await answer( check, 'abc', extra ) ).value,
 			} );
 		}
 	}
@@ -35,21 +38,21 @@ export function run( checks ) {
 	writeFileSync( output, JSON.stringify( results ) );
 }
 
-// The returned value as text, or null when the function refused the input.
-function answer( check, text, extra ) {
+// The returned value as text, or null when the function refused the input. Also the error message, if any.
+async function answer( check, text, extra ) {
 	let value;
 
 	try {
-		value = check( text, ...extra );
-	} catch {
-		return null;
+		value = await check( text, ...extra );
+	} catch ( error ) {
+		return { value: null, error: String( error ) };
 	}
 
 	if ( value === null || value === undefined || value === false || Number.isNaN( value ) ) {
-		return null;
+		return { value: null };
 	}
 
-	return value instanceof Date ? day( value ) : String( value );
+	return { value: value instanceof Date ? day( value ) : String( value ) };
 }
 
 // new Date( '2026-12-29' ) is midnight in UTC, new Date( '29 December 2026' ) is midnight here.

@@ -13,13 +13,16 @@ python kit.py examples/example.py
 ```
 
 ```
-                      correct  refused     kept    WRONG  skipped
-float()                    27       13        0        0       16
-strip_and_read()           12        8        0       29        7
+                      correct  refused     kept    WRONG accepted  skipped
+float()                    27       13        0        0        0       16
+strip_and_read()           12        8        0       29        0        7
 
 WRONG: a different value came back, without an error
-  strip_and_read(): "۱۲۳۴" should be 1234, got "0"  (any text gives this)
-  strip_and_read(): "12٫5" should be 12.5, got "125.0"
+  strip_and_read(): "۱۲۳۴" should be 1234, got "0"  (any text gives this)  [int-persian]
+  strip_and_read(): "12٫5" should be 12.5, got "125.0"  [sep-arabic-decimal-ascii]
+
+skipped: your function does not read the plain version either
+  strip_and_read(): "-15" got "15.0"
 ```
 
 (Shortened.) `strip_and_read()` deletes everything except `0-9` and the dot, then reads the rest. It is a common way to read a price.
@@ -52,6 +55,8 @@ import { run } from '/path/to/input-test-kit/kit.mjs';
 run( { parsePrice: [ 'number', parsePrice ] } );
 ```
 
+Async functions work too.
+
 Then run `python kit.py my_checks.py` (or `.php`, `.mjs`). If PHP or Node.js isn't on your path, give the full command: `python kit.py -- /path/to/php my_checks.php`.
 
 | Kind | Your function gets | It should return |
@@ -72,11 +77,28 @@ An exception, `null`, `None`, `false` or `NaN` counts as "refused".
 | refused | No value came back. This is safe: you can show an error. |
 | kept | The text came back as it was typed. Check what your code does with it next. |
 | **WRONG** | A different value came back, without an error. |
-| skipped | Your function can't read the plain version either, such as `125,000`, so the special one says nothing. |
+| accepted | A wrong value that you chose to accept, see below. |
+| skipped | Your function can't read the plain version either, such as `125,000`, so the special one says nothing. Look at the list: if the plain version gave a wrong value, that is a mistake too. |
 
 "Any text gives this" means that `abc` gives the same value. Some functions do that on purpose, such as `(int)` in PHP. It is still a problem when that value is saved.
 
-The command ends with exit code 1 if anything is wrong, so you can use it in automatic tests.
+### Accept results you know about
+
+A shop that only sells in the US may not care about `12,5`. Put the names from the square brackets before your file, and they no longer count as wrong:
+
+```sh
+python kit.py --accept comma-decimal,comma-decimal-dot-group my_checks.py
+```
+
+`comma-*` accepts all names that start with `comma-`. It applies to every function in the file.
+
+### Use it in automatic tests
+
+| Exit code | Meaning |
+|---|---|
+| 0 | Nothing wrong. |
+| 1 | At least one wrong value. |
+| 2 | The checks could not run, or a function did not read a single plain version and so was not tested. |
 
 ## What is in the 89 inputs
 
@@ -96,7 +118,7 @@ Your program gets two file names: the cases, and where to write the results. For
 {"name": "parse_price", "id": "int-persian", "got": "0", "control": "1234", "garbage": "0"}
 ```
 
-`got` is the answer for `input`, `control` for `control`, and `garbage` for the text `abc`. Use `null` when the input was refused. Then run `python kit.py -- your command`.
+`got` is the answer for `input`, `control` for `control`, and `garbage` for the text `abc`. Use `null` when the input was refused. You can add `error` with the error message for `control`. Then run `python kit.py -- your command`.
 
 ## Found with these inputs
 
@@ -108,6 +130,8 @@ Your program gets two file names: the cases, and where to write the results. For
 ```sh
 python -m unittest discover tests
 ```
+
+The PHP and JavaScript tests are skipped if `php` or `node` isn't on your path. Set `KIT_PHP` or `KIT_NODE` to the full path to run them.
 
 ## Licence
 
