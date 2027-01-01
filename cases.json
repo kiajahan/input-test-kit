@@ -1,0 +1,724 @@
+[
+ {
+  "id": "int-persian",
+  "type": "integer",
+  "input": "۱۲۳۴",
+  "control": "1234",
+  "expected": "1234",
+  "why": "whole number"
+ },
+ {
+  "id": "dec-persian",
+  "type": "decimal",
+  "input": "۱۲.۵",
+  "control": "12.5",
+  "expected": "12.5",
+  "why": "decimal with a dot"
+ },
+ {
+  "id": "date-persian",
+  "type": "date",
+  "input": "۲۰۲۶-۱۲-۲۹",
+  "control": "2026-12-29",
+  "expected": "2026-12-29",
+  "why": "ISO date"
+ },
+ {
+  "id": "int-arabic",
+  "type": "integer",
+  "input": "١٢٣٤",
+  "control": "1234",
+  "expected": "1234",
+  "why": "whole number"
+ },
+ {
+  "id": "dec-arabic",
+  "type": "decimal",
+  "input": "١٢.٥",
+  "control": "12.5",
+  "expected": "12.5",
+  "why": "decimal with a dot"
+ },
+ {
+  "id": "date-arabic",
+  "type": "date",
+  "input": "٢٠٢٦-١٢-٢٩",
+  "control": "2026-12-29",
+  "expected": "2026-12-29",
+  "why": "ISO date"
+ },
+ {
+  "id": "int-devanagari",
+  "type": "integer",
+  "input": "१२३४",
+  "control": "1234",
+  "expected": "1234",
+  "why": "whole number"
+ },
+ {
+  "id": "dec-devanagari",
+  "type": "decimal",
+  "input": "१२.५",
+  "control": "12.5",
+  "expected": "12.5",
+  "why": "decimal with a dot"
+ },
+ {
+  "id": "date-devanagari",
+  "type": "date",
+  "input": "२०२६-१२-२९",
+  "control": "2026-12-29",
+  "expected": "2026-12-29",
+  "why": "ISO date"
+ },
+ {
+  "id": "int-bengali",
+  "type": "integer",
+  "input": "১২৩৪",
+  "control": "1234",
+  "expected": "1234",
+  "why": "whole number"
+ },
+ {
+  "id": "dec-bengali",
+  "type": "decimal",
+  "input": "১২.৫",
+  "control": "12.5",
+  "expected": "12.5",
+  "why": "decimal with a dot"
+ },
+ {
+  "id": "date-bengali",
+  "type": "date",
+  "input": "২০২৬-১২-২৯",
+  "control": "2026-12-29",
+  "expected": "2026-12-29",
+  "why": "ISO date"
+ },
+ {
+  "id": "int-thai",
+  "type": "integer",
+  "input": "๑๒๓๔",
+  "control": "1234",
+  "expected": "1234",
+  "why": "whole number"
+ },
+ {
+  "id": "dec-thai",
+  "type": "decimal",
+  "input": "๑๒.๕",
+  "control": "12.5",
+  "expected": "12.5",
+  "why": "decimal with a dot"
+ },
+ {
+  "id": "date-thai",
+  "type": "date",
+  "input": "๒๐๒๖-๑๒-๒๙",
+  "control": "2026-12-29",
+  "expected": "2026-12-29",
+  "why": "ISO date"
+ },
+ {
+  "id": "int-khmer",
+  "type": "integer",
+  "input": "១២៣៤",
+  "control": "1234",
+  "expected": "1234",
+  "why": "whole number"
+ },
+ {
+  "id": "dec-khmer",
+  "type": "decimal",
+  "input": "១២.៥",
+  "control": "12.5",
+  "expected": "12.5",
+  "why": "decimal with a dot"
+ },
+ {
+  "id": "date-khmer",
+  "type": "date",
+  "input": "២០២៦-១២-២៩",
+  "control": "2026-12-29",
+  "expected": "2026-12-29",
+  "why": "ISO date"
+ },
+ {
+  "id": "int-myanmar",
+  "type": "integer",
+  "input": "၁၂၃၄",
+  "control": "1234",
+  "expected": "1234",
+  "why": "whole number"
+ },
+ {
+  "id": "dec-myanmar",
+  "type": "decimal",
+  "input": "၁၂.၅",
+  "control": "12.5",
+  "expected": "12.5",
+  "why": "decimal with a dot"
+ },
+ {
+  "id": "date-myanmar",
+  "type": "date",
+  "input": "၂၀၂၆-၁၂-၂၉",
+  "control": "2026-12-29",
+  "expected": "2026-12-29",
+  "why": "ISO date"
+ },
+ {
+  "id": "int-fullwidth",
+  "type": "integer",
+  "input": "１２３４",
+  "control": "1234",
+  "expected": "1234",
+  "why": "whole number"
+ },
+ {
+  "id": "dec-fullwidth",
+  "type": "decimal",
+  "input": "１２.５",
+  "control": "12.5",
+  "expected": "12.5",
+  "why": "decimal with a dot"
+ },
+ {
+  "id": "date-fullwidth",
+  "type": "date",
+  "input": "２０２６-１２-２９",
+  "control": "2026-12-29",
+  "expected": "2026-12-29",
+  "why": "ISO date"
+ },
+ {
+  "id": "group-persian",
+  "type": "decimal",
+  "input": "۱۲۵,۰۰۰",
+  "control": "125,000",
+  "expected": "125000",
+  "why": "thousands comma"
+ },
+ {
+  "id": "neg-persian",
+  "type": "integer",
+  "input": "-۱۵",
+  "control": "-15",
+  "expected": "-15",
+  "why": "negative number"
+ },
+ {
+  "id": "mixed-persian",
+  "type": "decimal",
+  "input": "۱۲.5",
+  "control": "12.5",
+  "expected": "12.5",
+  "why": "local digits, then a normal .5"
+ },
+ {
+  "id": "date-text-persian",
+  "type": "date",
+  "input": "۲۹ December ۲۰۲۶",
+  "control": "29 December 2026",
+  "expected": "2026-12-29",
+  "why": "date with a month name"
+ },
+ {
+  "id": "group-arabic",
+  "type": "decimal",
+  "input": "١٢٥,٠٠٠",
+  "control": "125,000",
+  "expected": "125000",
+  "why": "thousands comma"
+ },
+ {
+  "id": "neg-arabic",
+  "type": "integer",
+  "input": "-١٥",
+  "control": "-15",
+  "expected": "-15",
+  "why": "negative number"
+ },
+ {
+  "id": "mixed-arabic",
+  "type": "decimal",
+  "input": "١٢.5",
+  "control": "12.5",
+  "expected": "12.5",
+  "why": "local digits, then a normal .5"
+ },
+ {
+  "id": "date-text-arabic",
+  "type": "date",
+  "input": "٢٩ December ٢٠٢٦",
+  "control": "29 December 2026",
+  "expected": "2026-12-29",
+  "why": "date with a month name"
+ },
+ {
+  "id": "group-devanagari",
+  "type": "decimal",
+  "input": "१२५,०००",
+  "control": "125,000",
+  "expected": "125000",
+  "why": "thousands comma"
+ },
+ {
+  "id": "neg-devanagari",
+  "type": "integer",
+  "input": "-१५",
+  "control": "-15",
+  "expected": "-15",
+  "why": "negative number"
+ },
+ {
+  "id": "mixed-devanagari",
+  "type": "decimal",
+  "input": "१२.5",
+  "control": "12.5",
+  "expected": "12.5",
+  "why": "local digits, then a normal .5"
+ },
+ {
+  "id": "date-text-devanagari",
+  "type": "date",
+  "input": "२९ December २०२६",
+  "control": "29 December 2026",
+  "expected": "2026-12-29",
+  "why": "date with a month name"
+ },
+ {
+  "id": "group-bengali",
+  "type": "decimal",
+  "input": "১২৫,০০০",
+  "control": "125,000",
+  "expected": "125000",
+  "why": "thousands comma"
+ },
+ {
+  "id": "neg-bengali",
+  "type": "integer",
+  "input": "-১৫",
+  "control": "-15",
+  "expected": "-15",
+  "why": "negative number"
+ },
+ {
+  "id": "mixed-bengali",
+  "type": "decimal",
+  "input": "১২.5",
+  "control": "12.5",
+  "expected": "12.5",
+  "why": "local digits, then a normal .5"
+ },
+ {
+  "id": "date-text-bengali",
+  "type": "date",
+  "input": "২৯ December ২০২৬",
+  "control": "29 December 2026",
+  "expected": "2026-12-29",
+  "why": "date with a month name"
+ },
+ {
+  "id": "group-fullwidth",
+  "type": "decimal",
+  "input": "１２５,０００",
+  "control": "125,000",
+  "expected": "125000",
+  "why": "thousands comma"
+ },
+ {
+  "id": "neg-fullwidth",
+  "type": "integer",
+  "input": "-１５",
+  "control": "-15",
+  "expected": "-15",
+  "why": "negative number"
+ },
+ {
+  "id": "mixed-fullwidth",
+  "type": "decimal",
+  "input": "１２.5",
+  "control": "12.5",
+  "expected": "12.5",
+  "why": "local digits, then a normal .5"
+ },
+ {
+  "id": "date-text-fullwidth",
+  "type": "date",
+  "input": "２９ December ２０２６",
+  "control": "29 December 2026",
+  "expected": "2026-12-29",
+  "why": "date with a month name"
+ },
+ {
+  "id": "sep-arabic-decimal-fa",
+  "type": "decimal",
+  "input": "۱۲٫۵",
+  "control": "12.5",
+  "expected": "12.5",
+  "why": "Arabic decimal separator U+066B"
+ },
+ {
+  "id": "sep-arabic-decimal-ar",
+  "type": "decimal",
+  "input": "١٢٥٫٥٠",
+  "control": "125.50",
+  "expected": "125.50",
+  "why": "Arabic decimal separator U+066B"
+ },
+ {
+  "id": "sep-arabic-decimal-ascii",
+  "type": "decimal",
+  "input": "12٫5",
+  "control": "12.5",
+  "expected": "12.5",
+  "why": "normal digits, Arabic decimal separator"
+ },
+ {
+  "id": "sep-arabic-group-fa",
+  "type": "decimal",
+  "input": "۱۲۵٬۰۰۰",
+  "control": "125,000",
+  "expected": "125000",
+  "why": "Arabic thousands separator U+066C"
+ },
+ {
+  "id": "sep-arabic-group-ascii",
+  "type": "decimal",
+  "input": "125٬000",
+  "control": "125,000",
+  "expected": "125000",
+  "why": "normal digits, Arabic thousands separator"
+ },
+ {
+  "id": "sep-arabic-both",
+  "type": "decimal",
+  "input": "١٬٢٥٠٫٧٥",
+  "control": "1,250.75",
+  "expected": "1250.75",
+  "why": "both Arabic separators"
+ },
+ {
+  "id": "sep-indian",
+  "type": "decimal",
+  "input": "1,25,000",
+  "control": "125,000",
+  "expected": "125000",
+  "why": "Indian grouping"
+ },
+ {
+  "id": "sep-indian-hi",
+  "type": "decimal",
+  "input": "१,२५,०००",
+  "control": "125,000",
+  "expected": "125000",
+  "why": "Indian grouping, Hindi digits"
+ },
+ {
+  "id": "sep-swiss",
+  "type": "decimal",
+  "input": "1’250.50",
+  "control": "1,250.50",
+  "expected": "1250.50",
+  "why": "Swiss apostrophe"
+ },
+ {
+  "id": "sep-thin-space",
+  "type": "decimal",
+  "input": "1 250",
+  "control": "1,250",
+  "expected": "1250",
+  "why": "narrow no-break space, French and SI style"
+ },
+ {
+  "id": "sep-nbsp",
+  "type": "decimal",
+  "input": "1 250",
+  "control": "1,250",
+  "expected": "1250",
+  "why": "no-break space"
+ },
+ {
+  "id": "sep-fullwidth-dot",
+  "type": "decimal",
+  "input": "１２．５",
+  "control": "12.5",
+  "expected": "12.5",
+  "why": "full-width dot from Japanese keyboards"
+ },
+ {
+  "id": "sep-fullwidth-comma",
+  "type": "decimal",
+  "input": "１２５，０００",
+  "control": "125,000",
+  "expected": "125000",
+  "why": "full-width comma"
+ },
+ {
+  "id": "minus-real",
+  "type": "integer",
+  "input": "−15",
+  "control": "-15",
+  "expected": "-15",
+  "why": "real minus sign U+2212"
+ },
+ {
+  "id": "minus-fullwidth",
+  "type": "integer",
+  "input": "－１５",
+  "control": "-15",
+  "expected": "-15",
+  "why": "full-width minus"
+ },
+ {
+  "id": "comma-decimal",
+  "type": "decimal",
+  "input": "12,5",
+  "control": "12.5",
+  "expected": "12.5",
+  "why": "decimal comma"
+ },
+ {
+  "id": "comma-decimal-dot-group",
+  "type": "decimal",
+  "input": "1.250,50",
+  "control": "1,250.50",
+  "expected": "1250.50",
+  "why": "dot for thousands, decimal comma"
+ },
+ {
+  "id": "comma-decimal-space-group",
+  "type": "decimal",
+  "input": "1 250,50",
+  "control": "1,250.50",
+  "expected": "1250.50",
+  "why": "space for thousands, decimal comma"
+ },
+ {
+  "id": "hidden-rlm-start",
+  "type": "integer",
+  "input": "‏1234",
+  "control": "1234",
+  "expected": "1234",
+  "why": "invisible character around normal digits"
+ },
+ {
+  "id": "hidden-lrm-end",
+  "type": "integer",
+  "input": "1234‎",
+  "control": "1234",
+  "expected": "1234",
+  "why": "invisible character around normal digits"
+ },
+ {
+  "id": "hidden-bom",
+  "type": "integer",
+  "input": "﻿1234",
+  "control": "1234",
+  "expected": "1234",
+  "why": "invisible character around normal digits"
+ },
+ {
+  "id": "hidden-nbsp-end",
+  "type": "integer",
+  "input": "1234 ",
+  "control": "1234",
+  "expected": "1234",
+  "why": "invisible character around normal digits"
+ },
+ {
+  "id": "hidden-zwsp-end",
+  "type": "integer",
+  "input": "1234​",
+  "control": "1234",
+  "expected": "1234",
+  "why": "invisible character around normal digits"
+ },
+ {
+  "id": "hidden-alm-start",
+  "type": "integer",
+  "input": "؜1234",
+  "control": "1234",
+  "expected": "1234",
+  "why": "invisible character around normal digits"
+ },
+ {
+  "id": "hidden-pop-end",
+  "type": "integer",
+  "input": "1234‬",
+  "control": "1234",
+  "expected": "1234",
+  "why": "invisible character around normal digits"
+ },
+ {
+  "id": "phone-arabic",
+  "type": "phone",
+  "input": "٠١٠٠١٢٣٤٥٦٧",
+  "control": "01001234567",
+  "expected": "01001234567",
+  "why": "phone number",
+  "country": "EG"
+ },
+ {
+  "id": "postcode-arabic",
+  "type": "postcode",
+  "input": "١١٥١١",
+  "control": "11511",
+  "expected": "11511",
+  "why": "postcode",
+  "country": "EG"
+ },
+ {
+  "id": "phone-persian",
+  "type": "phone",
+  "input": "۰۹۱۲۱۲۳۴۵۶۷",
+  "control": "09121234567",
+  "expected": "09121234567",
+  "why": "phone number",
+  "country": "IR"
+ },
+ {
+  "id": "postcode-persian",
+  "type": "postcode",
+  "input": "۱۲۳۴۵۶۷۸۹۰",
+  "control": "1234567890",
+  "expected": "1234567890",
+  "why": "postcode",
+  "country": "IR"
+ },
+ {
+  "id": "phone-devanagari",
+  "type": "phone",
+  "input": "९८१२३४५६७८",
+  "control": "9812345678",
+  "expected": "9812345678",
+  "why": "phone number",
+  "country": "IN"
+ },
+ {
+  "id": "postcode-devanagari",
+  "type": "postcode",
+  "input": "११०००१",
+  "control": "110001",
+  "expected": "110001",
+  "why": "postcode",
+  "country": "IN"
+ },
+ {
+  "id": "phone-bengali",
+  "type": "phone",
+  "input": "০১৭১২৩৪৫৬৭৮",
+  "control": "01712345678",
+  "expected": "01712345678",
+  "why": "phone number",
+  "country": "BD"
+ },
+ {
+  "id": "postcode-bengali",
+  "type": "postcode",
+  "input": "১২০৫",
+  "control": "1205",
+  "expected": "1205",
+  "why": "postcode",
+  "country": "BD"
+ },
+ {
+  "id": "phone-fullwidth",
+  "type": "phone",
+  "input": "０３-１２３４-５６７８",
+  "control": "03-1234-5678",
+  "expected": "0312345678",
+  "why": "phone number",
+  "country": "JP"
+ },
+ {
+  "id": "postcode-fullwidth",
+  "type": "postcode",
+  "input": "１００-０００１",
+  "control": "100-0001",
+  "expected": "1000001",
+  "why": "postcode",
+  "country": "JP"
+ },
+ {
+  "id": "text-fa-half-space",
+  "type": "text",
+  "input": "علی‌رضا",
+  "control": "Sara Smith",
+  "expected": "علی‌رضا",
+  "why": "name or text must not change"
+ },
+ {
+  "id": "text-vi",
+  "type": "text",
+  "input": "Nguyễn Thị Hạnh",
+  "control": "Sara Smith",
+  "expected": "Nguyễn Thị Hạnh",
+  "why": "name or text must not change"
+ },
+ {
+  "id": "text-ja",
+  "type": "text",
+  "input": "山田 太郎",
+  "control": "Sara Smith",
+  "expected": "山田 太郎",
+  "why": "name or text must not change"
+ },
+ {
+  "id": "text-hi-joiner",
+  "type": "text",
+  "input": "क्‍ष",
+  "control": "Sara Smith",
+  "expected": "क्‍ष",
+  "why": "name or text must not change"
+ },
+ {
+  "id": "text-irish",
+  "type": "text",
+  "input": "Seán O’Brien",
+  "control": "Sara Smith",
+  "expected": "Seán O’Brien",
+  "why": "name or text must not change"
+ },
+ {
+  "id": "text-tr",
+  "type": "text",
+  "input": "İpek Işık",
+  "control": "Sara Smith",
+  "expected": "İpek Işık",
+  "why": "name or text must not change"
+ },
+ {
+  "id": "text-emoji-family",
+  "type": "text",
+  "input": "👩‍👩‍👧",
+  "control": "Sara Smith",
+  "expected": "👩‍👩‍👧",
+  "why": "name or text must not change"
+ },
+ {
+  "id": "text-nfd",
+  "type": "text",
+  "input": "Zoë",
+  "control": "Sara Smith",
+  "expected": "Zoë",
+  "why": "name or text must not change"
+ },
+ {
+  "id": "text-rare-kanji",
+  "type": "text",
+  "input": "𠮷野家",
+  "control": "Sara Smith",
+  "expected": "𠮷野家",
+  "why": "name or text must not change"
+ },
+ {
+  "id": "text-ar-marks",
+  "type": "text",
+  "input": "مُحَمَّد",
+  "control": "Sara Smith",
+  "expected": "مُحَمَّد",
+  "why": "name or text must not change"
+ }
+]
