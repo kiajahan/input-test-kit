@@ -2,10 +2,10 @@
 //
 //     run( { 'name': [ kind, function ] } );
 //
-// kind: number, integer, decimal, date, phone, postcode or text. Async functions work too.
+// kind: number, integer, decimal, exact, date, phone, postcode or text. Async functions work too.
 import { readFileSync, writeFileSync } from 'node:fs';
 
-const KINDS = [ 'number', 'integer', 'decimal', 'date', 'phone', 'postcode', 'text' ];
+const KINDS = [ 'number', 'integer', 'decimal', 'exact', 'date', 'phone', 'postcode', 'text' ];
 
 export async function run( checks ) {
 	const [ , , input, output ] = process.argv;
@@ -56,6 +56,11 @@ async function answer( check, text, extra ) {
 
 	if ( value === null || value === undefined || value === false || Number.isNaN( value ) ) {
 		return { value: null };
+	}
+
+	// String() writes 2 ** 63 as 9223372036854776000. The number itself has all the digits.
+	if ( Number.isInteger( value ) && ! Number.isSafeInteger( value ) ) {
+		value = BigInt( value );
 	}
 
 	return { value: value instanceof Date ? day( value ) : String( value ) };

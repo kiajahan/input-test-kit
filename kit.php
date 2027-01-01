@@ -4,7 +4,7 @@
  *
  *     run( array( 'name' => array( kind, function ) ) );
  *
- * kind: number, integer, decimal, date, phone, postcode or text.
+ * kind: number, integer, decimal, exact, date, phone, postcode or text.
  */
 function run( array $checks ) {
 	global $argv;
@@ -13,8 +13,8 @@ function run( array $checks ) {
 	$results = array();
 
 	foreach ( $checks as $name => list( $kind, $function ) ) {
-		if ( ! in_array( $kind, array( 'number', 'integer', 'decimal', 'date', 'phone', 'postcode', 'text' ), true ) ) {
-			fwrite( STDERR, "$name: unknown kind \"$kind\". Use one of: number, integer, decimal, date, phone, postcode, text.\n" );
+		if ( ! in_array( $kind, array( 'number', 'integer', 'decimal', 'exact', 'date', 'phone', 'postcode', 'text' ), true ) ) {
+			fwrite( STDERR, "$name: unknown kind \"$kind\". Use one of: number, integer, decimal, exact, date, phone, postcode, text.\n" );
 			exit( 1 );
 		}
 
@@ -66,6 +66,19 @@ function kit_answer( $function, $text, array $extra, &$message = null, &$crash =
 
 	if ( null === $value || false === $value || ( is_float( $value ) && is_nan( $value ) ) ) {
 		return null;
+	}
+
+	// (string) keeps only 14 digits of a float. That would look like a mistake in the function.
+	if ( is_float( $value ) && is_finite( $value ) ) {
+		if ( abs( $value ) >= 1e15 && floor( $value ) === $value ) {
+			return sprintf( '%.0F', $value );
+		}
+
+		$before = ini_set( 'serialize_precision', '-1' );
+		$text   = json_encode( $value );
+		ini_set( 'serialize_precision', $before );
+
+		return $text;
 	}
 
 	return $value instanceof DateTimeInterface ? $value->format( 'Y-m-d' ) : (string) $value;

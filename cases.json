@@ -740,6 +740,15 @@
   "control_value": "1234"
  },
  {
+  "id": "plain-over-32-bit",
+  "type": "integer",
+  "input": "3000000000",
+  "control": "1234",
+  "expected": "3000000000",
+  "why": "too big for a 32-bit integer",
+  "control_value": "1234"
+ },
+ {
   "id": "plain-group",
   "type": "decimal",
   "input": "1,250.50",
@@ -800,5 +809,68 @@
   "expected": null,
   "why": "a month that does not exist",
   "control_value": "2026-12-01"
+ },
+ {
+  "id": "exact-over-2-53",
+  "type": "exact",
+  "input": "9007199254740993",
+  "control": "1234",
+  "expected": "9007199254740993",
+  "why": "first whole number that a 64-bit float cannot hold",
+  "control_value": "1234"
+ },
+ {
+  "id": "exact-over-2-53-minus",
+  "type": "exact",
+  "input": "-9007199254740993",
+  "control": "-15",
+  "expected": "-9007199254740993",
+  "why": "the same, negative",
+  "control_value": "-15"
+ },
+ {
+  "id": "exact-over-2-53-persian",
+  "type": "exact",
+  "input": "۹۰۰۷۱۹۹۲۵۴۷۴۰۹۹۳",
+  "control": "1234",
+  "expected": "9007199254740993",
+  "why": "the same, Persian digits",
+  "control_value": "1234"
+ },
+ {
+  "id": "exact-over-64-bit",
+  "type": "exact",
+  "input": "9223372036854775808",
+  "control": "1234",
+  "expected": "9223372036854775808",
+  "why": "one more than the biggest signed 64-bit integer",
+  "control_value": "1234"
+ },
+ {
+  "id": "exact-over-64-bit-unsigned",
+  "type": "exact",
+  "input": "18446744073709551617",
+  "control": "1234",
+  "expected": "18446744073709551617",
+  "why": "becomes 1 when only 64 bits are kept",
+  "control_value": "1234"
+ },
+ {
+  "id": "exact-big-decimal",
+  "type": "exact",
+  "input": "12345678901234567.89",
+  "control": "12.5",
+  "expected": "12345678901234567.89",
+  "why": "big amount with two decimals",
+  "control_value": "12.5"
+ },
+ {
+  "id": "exact-many-decimals",
+  "type": "exact",
+  "input": "0.1234567890123456789",
+  "control": "12.5",
+  "expected": "0.1234567890123456789",
+  "why": "19 decimals",
+  "control_value": "12.5"
  }
 ]

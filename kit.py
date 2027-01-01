@@ -4,6 +4,8 @@
     python kit.py -- ruby my_checks.rb    any other command
 
 Options, put before the file:
+    --only date,comma-*                   only these kinds or inputs
+    --json report.json                    also write all results to a file
     --accept comma-decimal,sep-*          results you know about and accept, in every function
     --accept parse_price:comma-decimal    the same for one function
     --strict                              also fail when text was kept or a refusal looks like a crash
@@ -21,10 +23,11 @@ import sys
 import tempfile
 from decimal import Decimal, InvalidOperation
 
+VERSION = '0.2.0'
 HERE = pathlib.Path(__file__).resolve().parent
 CASES = HERE / 'cases.json'
 PROGRAMS = {'.py': sys.executable, '.php': 'php', '.js': 'node', '.mjs': 'node'}
-KINDS = ('number', 'integer', 'decimal', 'date', 'phone', 'postcode', 'text')
+KINDS = ('number', 'integer', 'decimal', 'exact', 'date', 'phone', 'postcode', 'text')
 # These usually mean a mistake in the function, not a decision to refuse the input.
 CRASHES = (NameError, AttributeError, TypeError, LookupError, ZeroDivisionError, RecursionError, NotImplementedError, ImportError)
 VERDICTS = ['correct', 'refused', 'kept', 'WRONG', 'accepted', 'skipped']
@@ -33,7 +36,7 @@ VERDICTS = ['correct', 'refused', 'kept', 'WRONG', 'accepted', 'skipped']
 # ---- For your own checks in Python: from kit import run ----
 
 def run(checks):
-    """checks = {'name': (kind, function)}. kind: number, integer, decimal, date, phone, postcode or text."""
+    """checks = {'name': (kind, function)}. kind: number, integer, decimal, exact, date, phone, postcode or text."""
     cases = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding='utf-8'))
     results = []
     for name, (kind, function) in checks.items():
@@ -48,7 +51,7 @@ def run(checks):
             row['control'], row['error'], _ = _answer(function, case['control'], extra)
             row['garbage'], _, _ = _answer(function, 'abc', extra)
             results.append(row)
-    pathlib.Path(sys.argv[2]).write_text(json.dumps(results, ensure_ascii=False), encoding='utf-8')
+    pathlib.Path(sys.argv[2]).write_text(json.dumps(results, ensure_ascii=False), encoding='utf-8', errors='backslashreplace')
 
 
 def _answer(function, text, extra):
@@ -60,13 +63,16 @@ def _answer(function, text, extra):
         return None, message, message if isinstance(error, CRASHES) else None
     if value is None or value is False or (isinstance(value, float) and math.isnan(value)):
         return None, None, None
+    # Python writes 2 to the power of 63 as 9.223372036854776e+18. The float itself has all the digits.
+    if isinstance(value, float) and abs(value) >= 1e16 and value.is_integer():
+        value = int(value)
     return str(value), None, None
 
 
 # ---- The verdict ----
 
 def same(kind, value, expected):
-    if kind in ('integer', 'decimal'):
+    if kind in ('integer', 'decimal', 'exact'):
         if not re.fullmatch(r'[-+0-9.eE]+', value):
             return False
         try:
@@ -102,14 +108,15 @@ def visible(text):
     return '"' + ''.join(f'\\u{ord(ch):04x}' if hidden(ch) else ch for ch in text) + '"'
 
 
-def start(command):
-    """Run the checks of one program and return its rows."""
+def start(command, cases):
+    """Run the checks of one program with these cases and return its rows."""
     with tempfile.TemporaryDirectory(prefix='input-test-kit-') as folder:
-        output = pathlib.Path(folder) / 'results.json'
+        selected, output = pathlib.Path(folder) / 'cases.json', pathlib.Path(folder) / 'results.json'
+        selected.write_text(json.dumps(list(cases.values()), ensure_ascii=False), encoding='utf-8')
         paths = [str(HERE)] + [p for p in [os.environ.get('PYTHONPATH')] if p]
         env = dict(os.environ, PYTHONPATH=os.pathsep.join(paths), PYTHONUTF8='1')
         try:
-            done = subprocess.run(command + [str(CASES), str(output)], env=env, timeout=120)
+            done = subprocess.run(command + [str(selected), str(output)], env=env, timeout=120)
         except FileNotFoundError:
             raise stop(f'Could not find the program "{command[0]}". Give its full path: python kit.py -- /path/to/{pathlib.Path(command[0]).name} your_file')
         except subprocess.TimeoutExpired:
@@ -127,7 +134,7 @@ def check_rows(rows, cases):
     if not isinstance(rows, list):
         raise stop('The results must be a JSON list.')
     if not rows:
-        raise stop('No checks ran. Your file called run() without any checks.')
+        raise stop('No checks ran. Your file called run() without any checks, or --only left none for it.')
     for number, row in enumerate(rows, 1):
         problem = None
         if not isinstance(row, dict):
@@ -162,13 +169,55 @@ def short(message):
     return ' '.join(message.split())[:150]
 
 
-def report(cases, rows, accepted=(), strict=False):
+def add_verdicts(cases, rows, accepted):
+    for row in rows:
+        row['verdict'] = judge(cases[row['id']], row)
+        if row['verdict'] == 'WRONG' and ((None, row['id']) in accepted or (row['name'], row['id']) in accepted):
+            row['verdict'] = 'accepted'
+
+
+def check_json_file(path):
+    """A new file or an older report. Any other file could be somebody's data."""
+    if not path.lower().endswith('.json'):
+        raise stop(f'--json: the name must end in .json: {path}')
+    if not os.path.lexists(path):
+        return
+    try:
+        old = json.loads(pathlib.Path(path).read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        old = None
+    if not (isinstance(old, dict) and 'kit_version' in old and isinstance(old.get('results'), list)):
+        raise stop(f'--json: {path} exists and is not a report of this kit, so it was not replaced. Choose another name.')
+
+
+def write_json(path, cases, rows, exit_code):
+    """All results in one file, for other programs. "format" changes only when old readers would break."""
+    functions = {}
+    for row in rows:
+        counts = functions.setdefault(row['name'], dict.fromkeys((v.lower() for v in VERDICTS), 0))
+        counts[row['verdict'].lower()] += 1
+    for counts in functions.values():
+        counts['tested'] = counts['skipped'] < sum(counts.values())
+    results = []
+    for row in rows:
+        case = cases[row['id']]
+        results.append({
+            'function': row['name'], 'id': row['id'], 'kind': case['type'], 'why': case['why'],
+            'input': case['input'], 'expected': case['expected'], 'got': row['got'], 'verdict': row['verdict'].lower(),
+            'control': case['control'], 'control_got': row['control'], 'error': row.get('error'), 'crash': row.get('crash'),
+        })
+    data = {'format': 1, 'kit_version': VERSION, 'exit_code': exit_code, 'functions': functions, 'results': results}
+    try:
+        pathlib.Path(path).write_text(json.dumps(data, ensure_ascii=False, indent=1) + '\n', encoding='utf-8', errors='backslashreplace')
+    except OSError as error:
+        raise stop(f'--json: could not write the file: {error}')
+
+
+def report(cases, rows, strict=False):
     """Print the table and the reasons. Returns the exit code."""
     counts, wrong, kept, crashed, skipped, errors = {}, [], [], [], {}, {}
     for row in rows:
-        verdict = judge(cases[row['id']], row)
-        if verdict == 'WRONG' and ((None, row['id']) in accepted or (row['name'], row['id']) in accepted):
-            verdict = 'accepted'
+        verdict = row['verdict']
         counts.setdefault(row['name'], dict.fromkeys(VERDICTS, 0))[verdict] += 1
         if verdict == 'WRONG':
             wrong.append(row)
@@ -231,20 +280,39 @@ def accepted_ids(text, cases):
     return found
 
 
+def only(text, cases):
+    """The cases of --only: kinds such as date, or names such as comma-*."""
+    found = set()
+    for pattern in (part.strip() for part in text.split(',')):
+        types = ('integer', 'decimal') if pattern == 'number' else (pattern,)
+        ids = [id for id, case in cases.items() if case['type'] in types] or fnmatch.filter(cases, pattern)
+        if not ids:
+            raise stop(f'--only: no kind or input is called "{pattern}". Kinds: {", ".join(KINDS)}. The names are in cases.json.')
+        found.update(ids)
+    return {id: case for id, case in cases.items() if id in found}
+
+
 def main(arguments):
     if not arguments or arguments[0] in ('-h', '--help'):
         print(__doc__)
         return 0
     cases = {case['id']: case for case in json.loads(CASES.read_text(encoding='utf-8'))}
-    accepted, strict = set(), False
-    while arguments and arguments[0] in ('--accept', '--strict'):
-        if arguments[0] == '--strict':
-            strict, arguments = True, arguments[1:]
+    selected, accepted, strict, json_file = cases, set(), False, None
+    while arguments and arguments[0] in ('--accept', '--json', '--only', '--strict'):
+        option, arguments = arguments[0], arguments[1:]
+        if option == '--strict':
+            strict = True
             continue
-        if len(arguments) < 2:
-            raise stop('No names after "--accept".')
-        accepted |= accepted_ids(arguments[1], cases)
-        arguments = arguments[2:]
+        if not arguments:
+            raise stop(f'Nothing after "{option}".')
+        value, arguments = arguments[0], arguments[1:]
+        if option == '--accept':
+            accepted |= accepted_ids(value, cases)
+        elif option == '--only':
+            selected = only(value, cases) if selected is cases else {**selected, **only(value, cases)}
+        else:
+            check_json_file(value)
+            json_file = value
     if not arguments:
         raise stop('No file with checks. Options go before the file: python kit.py --strict my_checks.py')
     if arguments[0] == '--':
@@ -256,13 +324,22 @@ def main(arguments):
         command = [program] + arguments
     if not command:
         raise stop('No command after "--".')
-    rows = start(command)
-    check_rows(rows, cases)
-    for function in {function for function, _ in accepted if function} - {row['name'] for row in rows}:
-        raise stop(f'--accept: your file has no function called "{function}".')
-    return report(cases, rows, accepted, strict)
+    rows = start(command, selected)
+    check_rows(rows, selected)
+    unknown = {function for function, _ in accepted if function} - {row['name'] for row in rows}
+    if selected is cases:  # --only can leave a function without checks
+        for function in unknown:
+            raise stop(f'--accept: your file has no function called "{function}".')
+    add_verdicts(cases, rows, accepted)
+    if selected is not cases:
+        print(f'--only: {len(selected)} of {len(cases)} inputs')
+    exit_code = report(cases, rows, strict)
+    if json_file:
+        write_json(json_file, cases, rows, exit_code)
+    return exit_code
 
 
 if __name__ == '__main__':
-    sys.stdout.reconfigure(encoding='utf-8')
+    # A function can return half an emoji, which UTF-8 cannot hold.
+    sys.stdout.reconfigure(encoding='utf-8', errors='backslashreplace')
     sys.exit(main(sys.argv[1:]))

@@ -62,6 +62,7 @@ for id, t in [('fa-half-space','علی‌رضا'), ('vi','Nguyễn Thị Hạnh'
 # normal digits only. control_value is the right answer for control, where it is not the same as expected
 add('plain-minus', 'integer', '-15', '1234', '-15', 'negative number', control_value='1234')
 add('plain-decimal', 'decimal', '12.5', '1234', '12.5', 'decimal with a dot', control_value='1234')
+add('plain-over-32-bit', 'integer', '3000000000', '1234', '3000000000', 'too big for a 32-bit integer', control_value='1234')
 add('plain-group', 'decimal', '1,250.50', '1250.50', '1250.50', 'comma for thousands, decimal dot')
 
 # not a number or date: the only right answer is to refuse it, so expected is None
@@ -75,6 +76,18 @@ for id, type, input, control, why in [
 ]:
     value = '2026-11-30' if id == 'nov-31' else control
     add('refuse-' + id, type, input, control, None, why, control_value=value)
+
+# numbers that a normal decimal type cannot hold. They have their own kind: a price function may round them, an order number may not change
+for id, input, control, why in [
+    ('over-2-53', '9007199254740993', '1234', 'first whole number that a 64-bit float cannot hold'),
+    ('over-2-53-minus', '-9007199254740993', '-15', 'the same, negative'),
+    ('over-2-53-persian', to('9007199254740993', 'persian'), '1234', 'the same, Persian digits'),
+    ('over-64-bit', '9223372036854775808', '1234', 'one more than the biggest signed 64-bit integer'),
+    ('over-64-bit-unsigned', '18446744073709551617', '1234', 'becomes 1 when only 64 bits are kept'),
+    ('big-decimal', '12345678901234567.89', '12.5', 'big amount with two decimals'),
+    ('many-decimals', '0.1234567890123456789', '12.5', '19 decimals'),
+]:
+    add('exact-' + id, 'exact', input, control, '9007199254740993' if id.endswith('persian') else input, why, control_value=control)
 
 if __name__ == '__main__':
     target = pathlib.Path(__file__).resolve().parent / 'cases.json'
