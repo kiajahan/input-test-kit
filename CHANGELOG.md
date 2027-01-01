@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- Python: division by zero and a few other errors are now listed as crashes too, so `--strict` fails on them
+- a date with an impossible time zone, such as `+99:99`, no longer counts as correct
+
 ## 0.1.0
 
 First release.

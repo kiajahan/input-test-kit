@@ -26,7 +26,7 @@ CASES = HERE / 'cases.json'
 PROGRAMS = {'.py': sys.executable, '.php': 'php', '.js': 'node', '.mjs': 'node'}
 KINDS = ('number', 'integer', 'decimal', 'date', 'phone', 'postcode', 'text')
 # These usually mean a mistake in the function, not a decision to refuse the input.
-CRASHES = (NameError, AttributeError, TypeError, LookupError)
+CRASHES = (NameError, AttributeError, TypeError, LookupError, ZeroDivisionError, RecursionError, NotImplementedError, ImportError)
 VERDICTS = ['correct', 'refused', 'kept', 'WRONG', 'accepted', 'skipped']
 
 
@@ -74,7 +74,7 @@ def same(kind, value, expected):
         except InvalidOperation:
             return False
     if kind == 'date':
-        return re.fullmatch(re.escape(expected) + r'([T ]00:00(:00(\.0+)?)?(Z|[+-]\d\d:?\d\d)?)?', value, re.ASCII) is not None
+        return re.fullmatch(re.escape(expected) + r'([T ]00:00(:00(\.0+)?)?(Z|[+-](0\d|1[0-4]):?[0-5]\d)?)?', value, re.ASCII) is not None
     if kind in ('phone', 'postcode'):
         return re.sub(r'[\s\-()]', '', value) == expected
     return value == expected

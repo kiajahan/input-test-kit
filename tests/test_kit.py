@@ -46,9 +46,9 @@ class Verdict(unittest.TestCase):
     def test_date(self):
         self.check('date-persian', '2026-12-29 00:00:00', '2026-12-29', 'correct')
         self.check('date-persian', '2026-12-28', '2026-12-29', 'WRONG')
-        for time in ('T00:00', 'T00:00:00Z', ' 00:00:00.000', 'T00:00:00+00:00'):
+        for time in ('T00:00', 'T00:00:00Z', ' 00:00:00.000', 'T00:00:00+00:00', 'T00:00+14:00', 'T00:00-0930'):
             self.check('date-persian', '2026-12-29' + time, '2026-12-29', 'correct')
-        for time in ('T00:00garbage', 'T00:001', 'T00:00:59', 'garbage'):
+        for time in ('T00:00garbage', 'T00:001', 'T00:00:59', 'T00:00+99:99', 'T00:00+15:00', 'T00:00+01:60', 'garbage'):
             self.check('date-persian', '2026-12-29' + time, '2026-12-29', 'WRONG')
 
     def test_phone_and_text(self):
@@ -179,6 +179,20 @@ run({'keeps': ('number', keeps)})
         self.assertEqual(code, 0)
         self.assertIn("more (AttributeError: 'NoneType' object has no attribute 'group')", text)
         self.assertEqual(self.run_checks(checks, '--strict')[0], 1)
+
+    def test_which_errors_are_crashes(self):
+        for error, crash in (('ZeroDivisionError', True), ('KeyError', True), ('RecursionError', True), ('NotImplementedError', True),
+                             ('ValueError', False), ('UnicodeError', False), ('decimal.InvalidOperation', False), ('Exception', False)):
+            checks = f"""import decimal
+from kit import run
+def check(text):
+    if text.isascii() and text.lstrip('-').isdigit():
+        return int(text)
+    raise {error}('no')
+run({{'check': ('integer', check)}})
+"""
+            code, text = self.run_checks(checks, '--strict')
+            self.assertEqual((code, 'crashed:' in text), (1, True) if crash else (0, False), error)
 
     def test_bad_results_from_another_program(self):
         good = {'name': 'a', 'id': 'int-persian', 'got': None, 'control': '1234', 'garbage': None}

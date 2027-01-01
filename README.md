@@ -111,7 +111,7 @@ With `--strict`, kept text and crashes give exit code 1 too: `python kit.py --st
 In GitHub Actions:
 
 ```yaml
-- run: git clone --depth 1 --branch v0.1.0 https://github.com/kiajahan/input-test-kit ../input-test-kit
+- run: git clone --depth 1 --branch v0.1.1 https://github.com/kiajahan/input-test-kit ../input-test-kit
 - run: python ../input-test-kit/kit.py my_checks.py
 ```
 
