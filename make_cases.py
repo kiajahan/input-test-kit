@@ -59,6 +59,23 @@ for s, c, p, z in [('arabic','EG','01001234567','11511'), ('persian','IR','09121
 for id, t in [('fa-half-space','علی‌رضا'), ('vi','Nguyễn Thị Hạnh'), ('ja','山田 太郎'), ('hi-joiner','क्‍ष'), ('irish','Seán O’Brien'), ('tr','İpek Işık'), ('emoji-family','👩‍👩‍👧'), ('nfd','Zoe\u0308'), ('rare-kanji','𠮷野家'), ('ar-marks','مُحَمَّد')]:
     add('text-' + id, 'text', t, 'Sara Smith', t, 'name or text must not change')
 
+# normal digits only. control_value is the right answer for control, where it is not the same as expected
+add('plain-minus', 'integer', '-15', '1234', '-15', 'negative number', control_value='1234')
+add('plain-decimal', 'decimal', '12.5', '1234', '12.5', 'decimal with a dot', control_value='1234')
+add('plain-group', 'decimal', '1,250.50', '1250.50', '1250.50', 'comma for thousands, decimal dot')
+
+# not a number or date: the only right answer is to refuse it, so expected is None
+for id, type, input, control, why in [
+    ('letter-o', 'integer', '1O0', '100', 'the letter O instead of a zero'),
+    ('two-numbers', 'integer', '12-15', '1215', 'two numbers'),
+    ('two-dots', 'decimal', '12.5.3', '12.5', 'two decimal dots'),
+    ('feb-30', 'date', '2026-02-30', '2026-02-28', 'a day that does not exist'),
+    ('nov-31', 'date', '31 November 2026', '30 November 2026', 'a day that does not exist'),
+    ('month-13', 'date', '2026-13-01', '2026-12-01', 'a month that does not exist'),
+]:
+    value = '2026-11-30' if id == 'nov-31' else control
+    add('refuse-' + id, type, input, control, None, why, control_value=value)
+
 if __name__ == '__main__':
     target = pathlib.Path(__file__).resolve().parent / 'cases.json'
     target.write_text(json.dumps(cases, ensure_ascii=False, indent=1) + '\n', encoding='utf-8', newline='\n')

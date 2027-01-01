@@ -22,12 +22,14 @@ export async function run( checks ) {
 		for ( const item of cases.filter( ( { type } ) => types.includes( type ) ) ) {
 			const extra = item.country ? [ item.country ] : [];
 
+			const got = await answer( check, item.input, extra );
 			const control = await answer( check, item.control, extra );
 
 			results.push( {
 				name,
 				id: item.id,
-				got: ( await answer( check, item.input, extra ) ).value,
+				got: got.value,
+				crash: got.crash,
 				control: control.value,
 				error: control.error,
 				garbage: ( await answer( check, 'abc', extra ) ).value,
@@ -38,14 +40,18 @@ export async function run( checks ) {
 	writeFileSync( output, JSON.stringify( results ) );
 }
 
-// The returned value as text, or null when the function refused the input. Also the error message, if any.
+// The returned value as text, or null when the function refused the input. Also the error message, and again as crash
+// if it usually means a mistake in the function, not a decision to refuse the input.
 async function answer( check, text, extra ) {
 	let value;
 
 	try {
 		value = await check( text, ...extra );
 	} catch ( error ) {
-		return { value: null, error: String( error ) };
+		const message = String( error );
+		const crashed = error instanceof TypeError || error instanceof ReferenceError;
+
+		return { value: null, error: message, crash: crashed ? message : null };
 	}
 
 	if ( value === null || value === undefined || value === false || Number.isNaN( value ) ) {

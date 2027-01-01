@@ -46,11 +46,29 @@ class Verdict(unittest.TestCase):
     def test_date(self):
         self.check('date-persian', '2026-12-29 00:00:00', '2026-12-29', 'correct')
         self.check('date-persian', '2026-12-28', '2026-12-29', 'WRONG')
+        for time in ('T00:00', 'T00:00:00Z', ' 00:00:00.000', 'T00:00:00+00:00'):
+            self.check('date-persian', '2026-12-29' + time, '2026-12-29', 'correct')
+        for time in ('T00:00garbage', 'T00:001', 'T00:00:59', 'garbage'):
+            self.check('date-persian', '2026-12-29' + time, '2026-12-29', 'WRONG')
 
     def test_phone_and_text(self):
         self.check('phone-fullwidth', '03-1234-5678', '0312345678', 'correct')
         self.check('text-fa-half-space', 'علی‌رضا', 'Sara Smith', 'correct')
         self.check('text-fa-half-space', 'علیرضا', 'Sara Smith', 'WRONG')
+
+
+    def test_must_be_refused(self):
+        self.check('refuse-letter-o', None, '100', 'refused')
+        self.check('refuse-letter-o', '1', '100', 'WRONG')
+        self.check('refuse-letter-o', '1O0', '100', 'kept')
+        self.check('refuse-feb-30', '2026-03-02', '2026-02-28', 'WRONG')
+        self.check('refuse-nov-31', '2026-12-01', '2026-11-30', 'WRONG')
+        self.check('refuse-nov-31', '2026-12-01', None, 'skipped')
+
+    def test_plain_numbers(self):
+        self.check('plain-minus', '-15', '1234', 'correct')
+        self.check('plain-minus', '15', '1234', 'WRONG')
+        self.check('plain-group', '1', '1250.5', 'WRONG')
 
 
 class Cases(unittest.TestCase):
@@ -131,6 +149,55 @@ class Command(unittest.TestCase):
         self.assertEqual(self.run_kit('--accept')[0], 2)
         self.assertEqual(self.run_kit('--accept', 'comma-*')[0], 2)
 
+    def test_accept_for_one_function(self):
+        checks = "from kit import run\nus = lambda text: float(text.replace(',', ''))\nrun({'us': ('number', us), 'A::b': ('number', us)})\n"
+        code, text = self.run_checks(checks, '--accept', 'A::b:comma-*')
+        self.assertEqual(code, 1)
+        self.assertIn('us: "12,5"', text)
+        self.assertNotIn('A::b: "12,5"', text)
+        self.assertEqual(self.run_checks(checks, '--accept', 'A::b:comma-*,us:comma-*')[0], 0)
+        self.assertEqual(self.run_checks(checks, '--accept', 'su:comma-*')[0], 2)
+
+    def test_kept_and_strict(self):
+        checks = """from kit import run
+def keeps(text):
+    try:
+        return float(text)
+    except ValueError:
+        return text
+run({'keeps': ('number', keeps)})
+"""
+        code, text = self.run_checks(checks)
+        self.assertEqual(code, 0)
+        self.assertIn('keeps: "1O0"  [refuse-letter-o]', text)
+        self.assertEqual(self.run_checks(checks, '--strict')[0], 1)
+        self.assertEqual(self.run_checks("from kit import run\nrun({'float': ('number', float)})\n", '--strict')[0], 0)
+
+    def test_crash_is_shown(self):
+        checks = "import re\nfrom kit import run\nrun({'crash': ('integer', lambda text: re.match('-?[0-9]+$', text).group())})\n"
+        code, text = self.run_checks(checks)
+        self.assertEqual(code, 0)
+        self.assertIn("more (AttributeError: 'NoneType' object has no attribute 'group')", text)
+        self.assertEqual(self.run_checks(checks, '--strict')[0], 1)
+
+    def test_bad_results_from_another_program(self):
+        good = {'name': 'a', 'id': 'int-persian', 'got': None, 'control': '1234', 'garbage': None}
+        write = "import sys; open(sys.argv[3], 'w').write(sys.argv[1])"
+        for text in ('not json', '{}', '[]', '[1]', json.dumps([{**good, 'id': 'nope'}]), json.dumps([{**good, 'id': []}]),
+                     json.dumps([{**good, 'got': 0}]), json.dumps([{**good, 'name': None}]), '[{"name": "a", "id": "int-persian"}]'):
+            code, output = self.run_kit('--', sys.executable, '-c', write, text)
+            self.assertEqual(code, 2, text)
+            self.assertTrue(output.strip())
+        self.assertEqual(self.run_kit('--', sys.executable, '-c', write, json.dumps([good]))[0], 0)
+
+    @unittest.skipUnless(PHP, 'PHP is not installed')
+    def test_php_crash_is_shown(self):
+        checks = "<?php require '%s'; run( array( 'crash' => array( 'integer', function ( $t ) { return is_numeric( $t ) ? $t : nofunction(); } ), 'strict' => array( 'integer', function ( int $t ) { return $t; } ) ) );" % (ROOT / 'kit.php').as_posix()
+        code, text = self.run_checks(checks, name='my_checks.php', command=('--', PHP))
+        self.assertEqual(code, 0)
+        self.assertIn('more (Error: Call to undefined function nofunction())', text)
+        self.assertNotIn('  strict: "', text)
+
     @unittest.skipUnless(PHP, 'PHP is not installed')
     def test_php_error_is_shown(self):
         checks = "<?php require '%s'; run( array( 'typo' => array( 'number', 'flotval' ) ) );" % (ROOT / 'kit.php').as_posix()
@@ -145,6 +212,10 @@ class Command(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn('later: "12,5" should be 12.5, got "12"', text)
         self.assertIn('typo: "1234" refused (ReferenceError: parseFlot is not defined)', text)
+        checks = "import { run } from '%s';\nrun( { crash: [ 'integer', ( text ) => text.match( /^-?[0-9]+$/ )[ 0 ] ] } );" % (ROOT / 'kit.mjs').as_uri()
+        code, text = self.run_checks(checks, name='my_checks.mjs', command=('--', NODE))
+        self.assertEqual(code, 0)
+        self.assertIn('more (TypeError: Cannot read properties of null', text)
 
     def test_problems_give_exit_code_2(self):
         for arguments in (['checks.txt'], ['--'], ['--', 'no-such-program-here'], ['--', sys.executable, '-c', 'pass']):
